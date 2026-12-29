@@ -32,6 +32,9 @@ export const searchPlayers = (params: {
 export const getPlayer = (id: number) =>
   api.get<PlayerDetail>(`/players/${id}`);
 
+export const getClubs = () =>
+  api.get<{ id: number; name: string; country: string }[]>('/players/clubs');
+
 // ─── Scouting ─────────────────────────────────────────────────────────────────
 export const getReports = (page = 0, size = 20) =>
   api.get<PageResponse<ScoutingReport>>('/scouting/reports', { params: { page, size } });

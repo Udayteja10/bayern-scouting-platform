@@ -38,13 +38,15 @@ public class SyncService {
         SyncLog syncLog = startSync("SQUAD", triggeredBy);
         AtomicInteger synced = new AtomicInteger(0);
         try {
-            Season season2526 = seasonRepository.findBySportmonksId(2526L)
-                .orElseGet(() -> seasonRepository.save(Season.builder()
-                    .sportmonksId(2526L)
-                    .name("2025/2026")
-                    .current(true)
-                    .build()
-                ));
+            Season season2627 = seasonRepository.findBySportmonksId(2627L)
+                .orElseGet(() -> {
+                    seasonRepository.findAll().forEach(s -> { s.setCurrent(false); seasonRepository.save(s); });
+                    return seasonRepository.save(Season.builder()
+                        .sportmonksId(2627L)
+                        .name("2026/2027")
+                        .current(true)
+                        .build());
+                });
 
             Club bayern = clubRepository.findBySportmonksId(sportmonksService.getBayernTeamId())
                 .orElseThrow(() -> new RuntimeException("Bayern club not found in DB"));
@@ -73,8 +75,8 @@ public class SyncService {
                         String teamType = playerNode.path("team_type").asText("first");
                         Club targetClub = teamType.equalsIgnoreCase("academy") ? bayernII : bayern;
                         
-                        upsertSquadMember(player, targetClub, season2526, playerNode);
-                        upsertPlayerStats(player, season2526);
+                        upsertSquadMember(player, targetClub, season2627, playerNode);
+                        upsertPlayerStats(player, season2627);
                         
                         synced.incrementAndGet();
                     } catch (Exception e) {
@@ -102,8 +104,9 @@ public class SyncService {
             if (injuryData.isPresent() && injuryData.get().isArray()) {
                 injuryData.get().forEach(injNode -> {
                     try {
-                        upsertInjury(injNode);
-                        synced.incrementAndGet();
+                        if (upsertInjury(injNode)) {
+                            synced.incrementAndGet();
+                        }
                     } catch (Exception e) {
                         log.warn("Failed to sync injury: {}", e.getMessage());
                     }
@@ -129,8 +132,9 @@ public class SyncService {
             if (transferData.isPresent() && transferData.get().isArray()) {
                 transferData.get().forEach(tNode -> {
                     try {
-                        upsertTransfer(tNode);
-                        synced.incrementAndGet();
+                        if (upsertTransfer(tNode)) {
+                            synced.incrementAndGet();
+                        }
                     } catch (Exception e) {
                         log.warn("Failed to sync transfer: {}", e.getMessage());
                     }
@@ -150,13 +154,15 @@ public class SyncService {
         SyncLog syncLog = startSync("LEAGUE_PLAYERS", triggeredBy);
         AtomicInteger synced = new AtomicInteger(0);
         try {
-            Season season2526 = seasonRepository.findBySportmonksId(2526L)
-                .orElseGet(() -> seasonRepository.save(Season.builder()
-                    .sportmonksId(2526L)
-                    .name("2025/2026")
-                    .current(true)
-                    .build()
-                ));
+            Season season2627 = seasonRepository.findBySportmonksId(2627L)
+                .orElseGet(() -> {
+                    seasonRepository.findAll().forEach(s -> { s.setCurrent(false); seasonRepository.save(s); });
+                    return seasonRepository.save(Season.builder()
+                        .sportmonksId(2627L)
+                        .name("2026/2027")
+                        .current(true)
+                        .build());
+                });
 
             String[] leagueIds = sportmonksService.getTopLeagueIds().split(",");
             for (String leagueIdStr : leagueIds) {
@@ -166,7 +172,7 @@ public class SyncService {
                     playersData.get().forEach(pNode -> {
                         try {
                             Player player = upsertPlayer(pNode);
-                            upsertPlayerStats(player, season2526);
+                            upsertPlayerStats(player, season2627);
                             synced.incrementAndGet();
                         } catch (Exception e) {
                             log.warn("Failed to sync league player: {}", e.getMessage());
@@ -255,60 +261,74 @@ public class SyncService {
         }
     }
 
-    private void upsertInjury(JsonNode node) {
+    private boolean upsertInjury(JsonNode node) {
         Long sportmonksId = getNodeLong(node, "id");
         Long playerId = getNodeLong(node, "player_id");
 
-        playerRepository.findBySportmonksId(playerId).ifPresent(player -> {
-            Injury injury = injuryRepository.findAll().stream()
-                .filter(i -> sportmonksId.equals(i.getSportmonksId()))
-                .findFirst()
-                .orElse(Injury.builder().sportmonksId(sportmonksId).player(player).build());
+        Optional<Player> playerOpt = playerRepository.findBySportmonksId(playerId);
+        if (playerOpt.isEmpty()) {
+            log.warn("Skipping injury {}: player with sportmonksId {} not found", sportmonksId, playerId);
+            return false;
+        }
+        Player player = playerOpt.get();
+        Injury injury = injuryRepository.findAll().stream()
+            .filter(i -> sportmonksId.equals(i.getSportmonksId()))
+            .findFirst()
+            .orElse(Injury.builder().sportmonksId(sportmonksId).player(player).build());
 
-            injury.setType(getNodeText(node, "type", "Unknown Injury"));
-            injury.setDescription(getNodeText(node, "description", null));
+        injury.setType(getNodeText(node, "type", "Unknown Injury"));
+        injury.setDescription(getNodeText(node, "description", null));
 
-            String startDate = getNodeText(node, "starting_at", null);
-            if (startDate != null) {
-                try { injury.setStartDate(LocalDate.parse(startDate)); } catch (Exception ignored) {}
-            }
-            injury.setStatus(Injury.InjuryStatus.ACTIVE);
-            injuryRepository.save(injury);
-        });
+        String startDate = getNodeText(node, "starting_at", null);
+        if (startDate != null) {
+            try { injury.setStartDate(LocalDate.parse(startDate)); } catch (Exception ignored) {}
+        }
+        String expectedReturn = getNodeText(node, "expected_return", null);
+        if (expectedReturn != null) {
+            try { injury.setExpectedReturn(LocalDate.parse(expectedReturn)); } catch (Exception ignored) {}
+        }
+        injury.setStatus(Injury.InjuryStatus.ACTIVE);
+        injuryRepository.save(injury);
+        return true;
     }
 
-    private void upsertTransfer(JsonNode node) {
+    private boolean upsertTransfer(JsonNode node) {
         Long sportmonksId = getNodeLong(node, "id");
         boolean exists = transferRepository.findAll().stream()
             .anyMatch(t -> sportmonksId.equals(t.getSportmonksId()));
-        if (exists) return;
+        if (exists) return false;
 
         Long playerId = getNodeLong(node, "player_id");
-        playerRepository.findBySportmonksId(playerId).ifPresent(player -> {
-            Club fromClub = resolveClub(node.path("from_team_id").asLong(0));
-            Club toClub = resolveClub(node.path("to_team_id").asLong(0));
+        Optional<Player> playerOpt = playerRepository.findBySportmonksId(playerId);
+        if (playerOpt.isEmpty()) {
+            log.warn("Skipping transfer {}: player with sportmonksId {} not found", sportmonksId, playerId);
+            return false;
+        }
+        Player player = playerOpt.get();
+        Club fromClub = resolveClub(node.path("from_team_id").asLong(0));
+        Club toClub = resolveClub(node.path("to_team_id").asLong(0));
 
-            Transfer transfer = Transfer.builder()
-                .sportmonksId(sportmonksId)
-                .player(player)
-                .fromClub(fromClub)
-                .toClub(toClub)
-                .type(Transfer.TransferType.PERMANENT)
-                .status(Transfer.TransferStatus.COMPLETED)
-                .build();
+        Transfer transfer = Transfer.builder()
+            .sportmonksId(sportmonksId)
+            .player(player)
+            .fromClub(fromClub)
+            .toClub(toClub)
+            .type(Transfer.TransferType.PERMANENT)
+            .status(Transfer.TransferStatus.COMPLETED)
+            .build();
 
-            String transferFee = getNodeText(node, "amount", null);
-            if (transferFee != null) {
-                try { transfer.setFee(new BigDecimal(transferFee)); } catch (Exception ignored) {}
-            }
+        String transferFee = getNodeText(node, "amount", null);
+        if (transferFee != null) {
+            try { transfer.setFee(new BigDecimal(transferFee)); } catch (Exception ignored) {}
+        }
 
-            String date = getNodeText(node, "date", null);
-            if (date != null) {
-                try { transfer.setTransferDate(LocalDate.parse(date)); } catch (Exception ignored) {}
-            }
+        String date = getNodeText(node, "date", null);
+        if (date != null) {
+            try { transfer.setTransferDate(LocalDate.parse(date)); } catch (Exception ignored) {}
+        }
 
-            transferRepository.save(transfer);
-        });
+        transferRepository.save(transfer);
+        return true;
     }
 
     private Club resolveClub(Long sportmonksId) {

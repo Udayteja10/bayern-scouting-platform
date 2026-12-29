@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   getSquadStrength, getAgeCurve, getPositionDepth,
-  getInjuryRisk, getFinancialHealth, getTransferOpportunities
+  getInjuryRisk, getFinancialHealth
 } from '../../api';
 import type { SquadStrength, AgeCurvePoint, InjuryRisk, FinancialHealth } from '../../types';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  PieChart, Pie, Cell, Legend
+  PieChart, Pie, Cell
 } from 'recharts';
 import { formatCurrency } from '../../utils/format';
 

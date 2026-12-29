@@ -151,7 +151,7 @@ export default function DashboardPage() {
                           src={alert.playerPhoto}
                           alt={alert.playerName}
                           className="w-10 h-10 rounded-full object-cover border border-white/10 flex-shrink-0"
-                          onError={e => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/40'; }}
+                          onError={e => { (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(alert.playerName)}&background=DC052D&color=fff&size=40`; }}
                         />
                       ) : (
                         <div className="w-10 h-10 rounded-full bg-white/10 flex-shrink-0 flex items-center justify-center">

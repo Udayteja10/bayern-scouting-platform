@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getSquad, getDepthChart } from '../../api';
 import type { SquadMember } from '../../types';
 import { Users, AlertTriangle, Filter } from 'lucide-react';
@@ -18,8 +19,15 @@ const positionLabels: Record<string, string> = {
 };
 
 function PlayerCard({ member }: { member: SquadMember }) {
+  const navigate = useNavigate();
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl bg-white/3 border border-white/5 hover:border-bayern-red/30 hover:bg-white/5 transition-all duration-200 group">
+    <div
+      onClick={() => navigate(`/players/${member.playerId}`)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate(`/players/${member.playerId}`); }}
+      className="flex items-center gap-3 p-3 rounded-xl bg-white/3 border border-white/5 hover:border-bayern-red/30 hover:bg-white/5 transition-all duration-200 group cursor-pointer"
+    >
       <div className="relative flex-shrink-0">
         {member.photoUrl ? (
           <img

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getPlayer } from '../../api';
 import type { PlayerDetail } from '../../types';
-import { ArrowLeft, Calendar, Ruler, Weight, Star } from 'lucide-react';
+import { ArrowLeft, Calendar, Star } from 'lucide-react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { formatCurrency, formatDate } from '../../utils/format';
 
@@ -37,7 +37,7 @@ export default function PlayerDetailPage() {
   );
 
   if (!player) return (
-    <div className="card text-center py-16 text-bavaria-text-muted">Player not found.</div>
+    <div className="card text-center py-16 text-bayern-text-muted">Player not found.</div>
   );
 
   const statsChartData = player.statistics.slice(0, 5).map(s => ({

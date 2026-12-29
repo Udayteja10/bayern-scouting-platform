@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { searchPlayers } from '../../api';
+import { searchPlayers, getClubs } from '../../api';
 import type { Player, PageResponse } from '../../types';
-import { Search, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ExternalLink, RotateCcw } from 'lucide-react';
 import { formatCurrency } from '../../utils/format';
 
 const POSITIONS = ['', 'Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
@@ -10,11 +10,17 @@ const POSITIONS = ['', 'Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
 export default function PlayersPage() {
   const navigate = useNavigate();
   const [data, setData] = useState<PageResponse<Player> | null>(null);
+  const [clubs, setClubs] = useState<{ id: number; name: string; country: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
   const [name, setName] = useState('');
   const [position, setPosition] = useState('');
   const [nationality, setNationality] = useState('');
+  const [clubId, setClubId] = useState('');
+
+  useEffect(() => {
+    getClubs().then(res => setClubs(res.data)).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -23,13 +29,14 @@ export default function PlayersPage() {
         name: name || undefined,
         position: position || undefined,
         nationality: nationality || undefined,
+        clubId: clubId ? Number(clubId) : undefined,
         page, size: 20,
       });
       setData(res.data);
     } finally {
       setLoading(false);
     }
-  }, [name, position, nationality, page]);
+  }, [name, position, nationality, clubId, page]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -37,6 +44,15 @@ export default function PlayersPage() {
     e.preventDefault();
     setPage(0);
     load();
+  };
+
+  const hasFilters = Boolean(name || position || nationality || clubId);
+  const clearFilters = () => {
+    setName('');
+    setPosition('');
+    setNationality('');
+    setClubId('');
+    setPage(0);
   };
 
   return (
@@ -47,35 +63,59 @@ export default function PlayersPage() {
       </div>
 
       {/* Search filters */}
-      <form onSubmit={handleSearch} className="card">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <form onSubmit={handleSearch} className="card space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-bayern-text-muted" />
             <input
               className="input-field pl-9"
               placeholder="Player name..."
               value={name}
-              onChange={e => setName(e.target.value)}
+              onChange={e => { setName(e.target.value); setPage(0); }}
             />
           </div>
           <select
             className="input-field"
             value={position}
-            onChange={e => setPosition(e.target.value)}
+            onChange={e => { setPosition(e.target.value); setPage(0); }}
           >
             {POSITIONS.map(p => (
               <option key={p} value={p}>{p || 'All Positions'}</option>
+            ))}
+          </select>
+          <select
+            className="input-field"
+            value={clubId}
+            onChange={e => { setClubId(e.target.value); setPage(0); }}
+          >
+            <option value="">All Clubs</option>
+            {clubs.map(c => (
+              <option key={c.id} value={c.id}>
+                {c.name}{c.country ? ` (${c.country})` : ''}
+              </option>
             ))}
           </select>
           <input
             className="input-field"
             placeholder="Nationality..."
             value={nationality}
-            onChange={e => setNationality(e.target.value)}
+            onChange={e => { setNationality(e.target.value); setPage(0); }}
           />
-          <button type="submit" className="btn-primary" id="player-search-btn">
-            Search
-          </button>
+          <div className="flex gap-2">
+            <button type="submit" className="btn-primary flex-1" id="player-search-btn">
+              Search
+            </button>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                title="Clear filters"
+                className="btn-ghost px-3 border border-white/10"
+              >
+                <RotateCcw size={15} />
+              </button>
+            )}
+          </div>
         </div>
       </form>
 

@@ -2,12 +2,17 @@ package com.fcbayern.platform.controller;
 
 import com.fcbayern.platform.dto.PlayerDetailDto;
 import com.fcbayern.platform.dto.PlayerDto;
+import com.fcbayern.platform.repository.ClubRepository;
 import com.fcbayern.platform.service.PlayerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/players")
@@ -15,6 +20,20 @@ import org.springframework.web.bind.annotation.*;
 public class PlayerController {
 
     private final PlayerService playerService;
+    private final ClubRepository clubRepository;
+
+    @GetMapping("/clubs")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<Map<String, Object>>> getClubs() {
+        List<Map<String, Object>> clubs = clubRepository.findAll(Sort.by("name")).stream()
+            .map(c -> Map.<String, Object>of(
+                "id", c.getId(),
+                "name", c.getName(),
+                "country", c.getCountry() != null ? c.getCountry() : ""
+            ))
+            .toList();
+        return ResponseEntity.ok(clubs);
+    }
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")

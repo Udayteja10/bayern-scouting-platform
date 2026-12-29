@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getReports, getShortlists, createReport, createShortlist } from '../../api';
+import { useNavigate } from 'react-router-dom';
+import { getReports, getShortlists } from '../../api';
 import type { ScoutingReport, Shortlist, PageResponse } from '../../types';
-import { Plus, Star, FileText, List } from 'lucide-react';
+import { Star, FileText, List } from 'lucide-react';
 import { formatDate } from '../../utils/format';
 
 function StarRating({ value }: { value: number }) {
@@ -35,6 +36,7 @@ const RECOMMENDATION_LABELS: Record<string, string> = {
 };
 
 export default function ScoutingPage() {
+  const navigate = useNavigate();
   const [reports, setReports] = useState<PageResponse<ScoutingReport> | null>(null);
   const [shortlists, setShortlists] = useState<Shortlist[]>([]);
   const [tab, setTab] = useState<'reports' | 'shortlists'>('reports');
@@ -98,7 +100,14 @@ export default function ScoutingPage() {
             </div>
           ) : (
             reports?.content.map(report => (
-              <div key={report.id} className="card hover:border-bayern-red/30 transition-all">
+              <div
+                key={report.id}
+                onClick={() => navigate(`/players/${report.playerId}`)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate(`/players/${report.playerId}`); }}
+                className="card hover:border-bayern-red/30 transition-all cursor-pointer"
+              >
                 <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                   {report.playerPhoto ? (
                     <img

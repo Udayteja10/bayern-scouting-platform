@@ -7,8 +7,8 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@fcbayern.de');
-  const [password, setPassword] = useState('Bayern2024!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -91,7 +91,8 @@ export default function LoginPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   className="input-field pr-11"
-                  placeholder="••••••••"
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
                   required
                 />
                 <button
@@ -115,10 +116,10 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Demo accounts */}
+          {/* Role accounts */}
           <div className="mt-6 pt-6 border-t border-white/10">
             <p className="text-xs text-bayern-text-muted mb-3 font-medium uppercase tracking-wider">
-              Demo Accounts
+              Select Role (password required)
             </p>
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -130,7 +131,7 @@ export default function LoginPage() {
                 <button
                   key={acc.email}
                   type="button"
-                  onClick={() => { setEmail(acc.email); setPassword('Bayern2024!'); }}
+                  onClick={() => { setEmail(acc.email); setPassword(''); setShowPass(false); setError(''); }}
                   className="text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-all"
                 >
                   <div className="text-xs font-medium text-white">{acc.label}</div>
